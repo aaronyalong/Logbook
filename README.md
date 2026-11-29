@@ -66,7 +66,9 @@ Type a question or pick an example from the sidebar. Each answer shows:
 - source cards with the ASRS synopsis and full narratives
 - a "How this answer was built" panel with the filter, match counts, and retrieved narratives
 
-The sidebar switches retrieval between hybrid and the dense-only baseline. Thumbs up/down and comments on each answer are saved to `logs/feedback.jsonl`. A question takes about 15–30 seconds and costs roughly $0.10 in API usage.
+![The assistant answering a question about fatigue, with each claim citing an ACN](demo/app-answer.png)
+
+The sidebar switches retrieval between hybrid, the dense-only baseline, and BM25 only. Thumbs up/down and comments on each answer are saved to `logs/feedback.jsonl`. A question takes about 15–30 seconds and costs roughly $0.10 in API usage.
 
 To ask from the command line, choose models, or run a single step, see [docs/usage.md](docs/usage.md).
 
