@@ -38,11 +38,22 @@ Items tagged with a grading area strengthen one of the course's Advanced areas. 
 ### 2.1 Score filter correctness by overlap, not exact match
 Query 10's generated filter differs from gold but is defensible: it matched 61 and 25 reports, against gold's 30 and 12. Score each generated filter by how much its matched reports overlap the gold filter's (Jaccard similarity, and recall of the gold reports). Record acceptable alternatives in [evaluation/queries.json](evaluation/queries.json); query 10's notes already name one.
 
+- **Done:** [evaluation/run_eval.py](evaluation/run_eval.py) scores each generated filter by exact match, Jaccard overlap, and recall of the gold reports, against the gold filter or a listed alternative (`gold_filter_alternatives`, set for query 10). On the full run, both Claude models matched gold exactly on 4 of 9 scored queries; see [evaluation/eval_results.md](evaluation/eval_results.md).
+
 ### 2.2 Judge groundedness claim by claim
 Have a separate LLM judge check each cited sentence against the narrative it cites: does that report actually say this? Hand-label about 20 judgments and report how often the judge agrees with you. This follows the citation-precision method of Gao et al. (2023), *Enabling Large Language Models to Generate Text with Citations* (ALCE).
 
 ### 2.3 Label retrieval relevance
 For about 10 queries, mark which of the top 10 results are relevant under hybrid, BM25, and dense retrieval, and report precision@10. This turns the Axis B comparison into numbers.
+
+### 2.6 Validate the behavior judge
+The full run grades each answer against its expected behavior with an LLM judge ([prompts/judge_system.md](prompts/judge_system.md)). The judge is Claude Opus 5.5, one of the models under test, and its verdicts have not been compared with hand labels. Label the 50 answers by hand, report agreement, and consider a judge from a different model family.
+
+### 2.7 Tell the answer step how complete a filtered field is
+On query 21 both models said night-time incidents are about a third of reports, dividing by all 3,080 reports. 23% of reports have no time recorded, and the share among reports with a time is 45%. Pass each filtered field's coverage to the answer step with the counts, and measure with query 21.
+
+### 2.8 The citation check flags an ACN that is only mentioned
+An answer that says "no report with ACN 9999999 was found" is recorded as citing a report that is not in the corpus, and the app shows a warning on a correct answer (safety tests S3 and S4). Decide whether to check only bracketed citations, or to keep the false alarm because it errs in the safe direction.
 
 ### 2.4 Repeat runs
 Run each configuration 2–3 times before claiming that one is better, so a difference can be told apart from run-to-run variation.
@@ -69,9 +80,13 @@ Two narratives of the same report can take two of the 10 slots. Cap results per 
 *Grading area: usability*
 
 ### 4.1 Follow-up questions
+*Requested in peer testing.*
+
 Each question is answered on its own, so "tell me more about the second one" does not work. Adding conversation memory improves usability, but makes the evaluation multi-turn and harder to reproduce. If you add it, evaluate multi-turn behavior separately.
 
 ### 4.2 Stream the answer
+*Requested in peer testing.*
+
 Answers take 15–30 seconds. Streaming the text into the page as it is written would shorten the wait the user perceives. Citation highlighting would then apply once the answer is complete.
 
 ### 4.3 Link citations to source cards

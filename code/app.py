@@ -1,9 +1,10 @@
 """Streamlit interface for the assistant.
 
 A thin layer over answer.answer(), the same pipeline the command line and the evaluation use.
-It adds stage-by-stage progress, citations highlighted by whether they passed the check,
-source cards with the full narratives, the filter and retrieval details behind each answer,
-and per-answer feedback saved to logs/feedback.jsonl for the peer-testing summary.
+It adds stage-by-stage progress, a one-line summary of the filter above each answer, citations
+highlighted by whether they passed the check, source cards with the full narratives, the filter
+and retrieval details behind each answer, and per-answer feedback saved to logs/feedback.jsonl
+for the peer-testing summary.
 
 Each question is answered on its own: follow-ups do not see earlier answers.
 
@@ -28,6 +29,7 @@ EXAMPLE_IDS = [1, 3, 6, 10, 11, 22]  # from evaluation/queries.json; 22 shows a 
 MODES = {"Hybrid (BM25 + embeddings)": "hybrid", "Dense only (naive-RAG baseline)": "dense", "BM25 only": "bm25"}
 STAGES = {"filter": "Choosing a filter over the coded fields…", "retrieve": "Searching the narratives…",
           "answer": "Writing the answer…"}
+MAX_TERMS = 3  # keywords shown in the filter summary line
 CITATION = re.compile(r"\[\s*ACN[^\]]*\]|ACN\s*#?\s*\d+")
 
 
@@ -44,6 +46,31 @@ def format_answer(text, citations):
         return f":red-background[ACN {acn} ⚠]" if acn in failed else f":blue-background[ACN {acn}]"
 
     return CITATION.sub(lambda m: " ".join(chip(a) for a in ans.cited_acns(m.group(0))), md(text))
+
+
+def describe_spec(spec, count):
+    """One filter in plain words: 'B737 · 2022–2024 · 109 reports'."""
+    parts = [", ".join(values) for values in spec.get("where", {}).values()]
+    if spec.get("acn"):
+        parts.append("ACN " + ", ".join(str(a) for a in spec["acn"]))
+    low, high = spec.get("year_min"), spec.get("year_max")
+    if low is not None or high is not None:
+        parts.append(str(low) if low == high else f"{low or 'earliest'}–{high or 'latest'}")
+    if spec.get("text_any"):
+        terms = spec["text_any"]
+        parts.append("mentions " + " or ".join(terms[:MAX_TERMS]) + (f" (+{len(terms) - MAX_TERMS} more)"
+                                                                     if len(terms) > MAX_TERMS else ""))
+    return " · ".join([*(parts or ["all reports"]), f"{count:,} report{'' if count == 1 else 's'}"])
+
+
+def filter_summary(f):
+    """The line shown above an answer, so the reader sees which reports it searched without opening the details.
+
+    A peer tester asked for this: the filter was only in the "How this answer was built" panel.
+    """
+    if not f["filters"]:
+        return "No filter was applied: the whole corpus was searched."
+    return "Searched: " + "  vs.  ".join(describe_spec(s, n) for s, n in zip(f["filters"], f["counts"]))
 
 
 def examples():
@@ -117,6 +144,7 @@ def render_record(i, record, con):
     if record["status"] == "refusal":
         st.warning("The model declined to answer this request.")
     else:
+        st.caption(md(filter_summary(record["filter"])))
         st.markdown(format_answer(record["answer"], record["citations"]))
         c = record["citations"]
         if c["not_shown"]:

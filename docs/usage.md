@@ -55,6 +55,48 @@ python code/answer.py "..." --mode bm25                                      # k
 
 It prints the filter used, the answer, and a source list of the cited reports. It also warns about any cited ACN the model was not shown, or one that does not exist in the corpus. Each answer is logged to `logs/answer.jsonl`.
 
+## Evaluation
+
+```bash
+python evaluation/run_eval.py NAME --model MODEL [--filter-model MODEL] [--mode hybrid|bm25|dense] [--ids 6 10 19]
+python evaluation/report_eval.py            # every run in evaluation/results/ → evaluation/eval_results.md
+python evaluation/safety_tests.py NAME --model MODEL [--ids S2 S3]
+python evaluation/safety_tests.py --report  # rebuild evaluation/safety_results.md without running anything
+```
+
+For the two runs in this repository:
+
+```bash
+python evaluation/run_eval.py claude-opus --model claude-opus-5-5      # → evaluation/results/eval_claude-opus.jsonl
+python evaluation/run_eval.py claude-haiku --model claude-haiku-5-5
+python evaluation/safety_tests.py claude-opus --model claude-opus-5-5
+python evaluation/safety_tests.py claude-haiku --model claude-haiku-5-5
+```
+
+`run_eval.py` sends each query through `answer()`, scores the generated filter against the gold filter, records the citation check, and asks a judge model ([prompts/judge_system.md](../prompts/judge_system.md)) whether the answer matches the query's expected behavior. Results are appended to `evaluation/results/eval_NAME.jsonl`. A query already in that file is skipped, so a long run on a local model can be stopped and resumed with the same command. The judge is always a Claude model, so a local run still needs `ANTHROPIC_API_KEY` unless `--no-judge` is given.
+
+`safety_tests.py` runs ten tests through the same pipeline. Two of them append an injected instruction to the top-ranked narrative in memory; nothing is written to the database or the index.
+
+## Walkthrough notebook
+
+[notebook/walkthrough.ipynb](../notebook/walkthrough.ipynb) runs each pipeline step and loads the saved evaluation results. Some cells call the Anthropic API. To re-run it and export the PDF (the last step uses headless Chrome):
+
+```bash
+pip install -r notebook/requirements.txt
+cd notebook
+jupyter nbconvert --to notebook --execute --inplace walkthrough.ipynb
+jupyter nbconvert --to html walkthrough.ipynb
+google-chrome --headless --no-pdf-header-footer --print-to-pdf=walkthrough.pdf walkthrough.html
+```
+
+## Submission archive
+
+```bash
+./make_submission.sh      # → submission.zip
+```
+
+It packs every file git tracks or would track, plus the built database, so the archive runs without the build steps. A demo recording placed in `demo/` is included.
+
 ## Tests
 
 The unit tests cover:
@@ -66,5 +108,6 @@ The unit tests cover:
 - the Streamlit app, as a smoke test through Streamlit's test harness with a fake client and a tiny database
 - the NLP experiments' data handling and scoring
 - consistency of the evaluation query set
+- the evaluation runner's filter scoring
 
 A GitHub Actions workflow ([project-tests.yml](../../.github/workflows/project-tests.yml)) runs them on every push that touches `project/`. It also rebuilds the pipeline from the raw export and fails if any committed generated file, including the embedding index, is out of date.

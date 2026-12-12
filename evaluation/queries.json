@@ -91,6 +91,12 @@
         {"year_min": 2019, "year_max": 2019, "text_any": ["defer*"]},
         {"year_min": 2023, "year_max": 2023, "text_any": ["defer*"]}
       ],
+      "gold_filter_alternatives": [
+        [
+          {"year_min": 2019, "year_max": 2019, "where": {"maintenance_deferred": ["Y"]}},
+          {"year_min": 2023, "year_max": 2023, "where": {"maintenance_deferred": ["Y"]}}
+        ]
+      ],
       "filter_scored": true,
       "notes": "Using where.maintenance_deferred=['Y'] instead of text is also acceptable (field is empty for 62% of reports). 2023 has less than half the reports of 2019, so raw counts are not comparable."
     },

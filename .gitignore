@@ -5,3 +5,5 @@ __pycache__/
 data/asrs.duckdb
 logs/
 .cache/
+submission.zip
+notebook/walkthrough.html

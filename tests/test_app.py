@@ -29,6 +29,20 @@ def test_format_answer_escapes_dollar_signs():
     assert app.format_answer("Cost $5 to $10 [ACN 1]", CITATIONS) == r"Cost \$5 to \$10 :blue-background[ACN 1]"
 
 
+def test_filter_summary_reads_as_one_line():
+    spec = {"year_min": 2022, "year_max": 2024, "where": {"aircraft_family": ["B737"]}}
+    assert app.filter_summary({"filters": [spec], "counts": [109]}) == "Searched: B737 · 2022–2024 · 109 reports"
+
+
+def test_filter_summary_covers_comparisons_keywords_and_no_filter():
+    sides = [{"year_min": 2019, "year_max": 2019, "text_any": ["defer*", "MEL", "CDL", "placard"]},
+             {"acn": [1884087]}, {}]
+    assert app.filter_summary({"filters": sides, "counts": [30, 1, 3080]}) == (
+        "Searched: 2019 · mentions defer* or MEL or CDL (+1 more) · 30 reports  vs.  "
+        "ACN 1884087 · 1 report  vs.  all reports · 3,080 reports")
+    assert "whole corpus" in app.filter_summary({"filters": None, "counts": []})
+
+
 def test_examples_come_from_the_query_set():
     assert len(app.examples()) == len(app.EXAMPLE_IDS)
 
@@ -71,6 +85,7 @@ def test_question_produces_cited_answer_and_feedback(fake_app):
     markdown = " ".join(m.value for m in at.markdown)
     assert "Fatigue led to a missed item :blue-background[ACN 1]." in markdown
     assert "**Sources** (1 reports)" in markdown
+    assert any(c.value == "Searched: Fatigue · 1 report" for c in at.caption)
     assert [e.label for e in at.expander] == ["ACN 1 · 2019 · B737-800", "How this answer was built"]
     assert json.loads((fake_app / "answer.jsonl").read_text())["citations"]["verified"] == [1]
 

@@ -1,0 +1,4 @@
+# To re-run the walkthrough notebook and export it; the app and tests do not need these.
+-r ../code/requirements.txt
+ipykernel==7.4.0
+nbconvert==7.18.0
