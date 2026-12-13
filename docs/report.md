@@ -162,3 +162,4 @@ The [improvements backlog](../IMPROVEMENTS.md) lists each item with the planned 
 | Safety, security, and robustness results | [evaluation/safety_results.md](../evaluation/safety_results.md) |
 | Peer testing summary | [docs/peer-testing.md](peer-testing.md) |
 | Setup and execution instructions | [README.md](../README.md), [docs/usage.md](usage.md) |
+| Demo video (12.5 minutes) | `demo/FINAL DEMO CMPE 259.mp4`, in the submission archive only; it is too large to keep in the repository |
